@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Мой аквариум</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--mint:#69f5db;--edge:clamp(16px,2.7vw,42px);--floor:max(var(--edge),env(safe-area-inset-bottom));font:15px system-ui,sans-serif;color:#f5feff}
+body{margin:0;overflow:hidden;background:#022342;user-select:none}
+canvas,#shade{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+canvas{cursor:grab}canvas:active{cursor:grabbing}canvas.feed{cursor:crosshair}
+#shade{pointer-events:none;background:linear-gradient(180deg,#00132866,transparent 22%,transparent 73%,#00122688),radial-gradient(ellipse,#00182b00 52%,#000b2138)}
+button,input{font:inherit;cursor:pointer;touch-action:manipulation}
+button{color:inherit;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:550;transition:background .2s,transform .2s,color .2s;white-space:nowrap}
+button:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:3px}
+svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex-shrink:0}
+.glass{border:1px solid #c9f6ff40;background:linear-gradient(120deg,#082c45ca,#041b33bf);box-shadow:inset 0 1px #fff1,0 6px 28px #00152f33;backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%)}
+header,nav,.brand,#dock,#hint,.row,.line{display:flex;align-items:center}
+header{position:fixed;inset:max(var(--edge),env(safe-area-inset-top)) var(--edge) auto;justify-content:space-between;pointer-events:none}
+nav{gap:10px;pointer-events:auto}
+.brand{gap:14px;text-shadow:0 2px 12px #00224080}
+#logo{color:var(--mint);width:51px;height:51px;stroke-width:2.7;filter:drop-shadow(0 2px 8px #00244855)}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,2.1vw,34px);letter-spacing:-.045em;line-height:1.15;font-weight:650}
+#status{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:#d3f5ff;margin-top:5px}
+#status:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px #65ffe6}
+.circle{height:48px;width:48px;border-radius:50%;padding:0}
+button[aria-pressed=true]:not(#feed),button[aria-expanded=true]{background:#155a69de;color:var(--mint);border-color:#65fff388}
+#dock,#hint,#notice{position:fixed;left:50%;transform:translateX(-50%);border-radius:50px;white-space:nowrap}
+#dock{gap:5px;bottom:var(--floor);padding:9px 13px;background-color:#00172d40}
+#feed{background:var(--mint);color:#033338;padding:0 23px;height:48px;border-radius:34px;margin:0 5px;font-size:16px;font-weight:650}
+#feed[aria-pressed=true]{background:#ffd07b;color:#442406}
+.sep{height:26px;width:1px;background:#d8f6ff38;margin:0 6px}
+#help{position:fixed;right:var(--edge);bottom:calc(var(--floor) + 10px);width:42px;height:42px}
+#hint,#notice{bottom:calc(var(--floor) + 84px);padding:9px 14px;gap:10px;font-size:14px;color:#e6fbff}
+#hint svg{width:17px;height:17px}
+#hint button{padding:2px;color:#bee5f0}
+#notice{background:#04223cee}
+.panel{position:fixed;width:min(340px,100% - 2 * var(--edge));right:var(--edge);top:calc(max(var(--edge),env(safe-area-inset-top)) + 68px);max-height:calc(100dvh - 2 * var(--edge) - 158px);overflow:auto;border-radius:25px;background-color:#021a30ae;padding:20px 23px;scrollbar-width:thin}
+.row,.line{justify-content:space-between;gap:10px}
+h2{font-size:21px;letter-spacing:-.03em}
+.close{width:32px;height:32px;border-radius:50%;padding:0;background:#fff1}
+.close svg{width:18px}
+label{display:block;margin:19px 0}
+output,.sub{color:var(--mint);font-variant-numeric:tabular-nums}
+input{accent-color:var(--mint);width:100%;margin:11px 0 0}
+.line{width:100%;padding:12px 0;border-top:1px solid #fff2;font-weight:450}
+.line span{margin-right:auto}
+.line:after{content:"";width:38px;height:22px;background:radial-gradient(circle at 11px,#fff 7px,transparent 8px),#ffffff33;border-radius:20px}
+.line[aria-checked=true]:after{background:radial-gradient(circle at 27px,#00353e 7px,transparent 8px),var(--mint)}
+#card .sub{margin:4px 0 18px}#card p.row{border-top:1px solid #fff2;padding-top:12px;margin-top:12px;color:#badde8}b{color:white;font-weight:550}
+[hidden]{display:none!important}
+@media(hover:hover){.circle:hover,.close:hover,#hint button:hover{background-color:#4cbbcc55;color:white}#feed:hover{background:#a0ffea}button:active{transform:scale(.94)}}
+@media(max-width:620px),(max-height:500px){
+:root{--edge:14px}
+.circle{width:42px;height:42px}nav{gap:6px}svg{width:20px;height:20px}
+#logo{width:34px;height:36px}.brand{gap:7px}h1{font-size:19px}#status{font-size:12px;margin-top:3px}
+#dock{gap:1px;padding:6px 9px}#feed{height:43px;font-size:14px;padding:0 15px;margin:0 3px}
+#hint,#notice{bottom:calc(var(--floor) + 69px);font-size:12px;gap:6px;padding:8px 10px;white-space:normal;width:max-content;max-width:93%}
+#help{right:14px;bottom:calc(var(--floor) + 72px);width:36px;height:36px}
+body:has(#hint:not([hidden]),#notice:not([hidden]),.panel:not([hidden])) #help{display:none}
+.sep{margin:0 3px}.panel{top:calc(max(var(--edge),env(safe-area-inset-top)) + 55px);max-height:calc(100dvh - 150px)}
+}
+@media(max-width:375px){#logo{display:none}h1{font-size:17px}nav{gap:3px}.circle{width:39px;height:40px}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","orbit":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/controls/OrbitControls.js"}}
+</script>
+</head>
+<body>
+<canvas id="view" aria-label="Трёхмерный аквариум"></canvas>
+<div id="shade"></div>
+<header>
+ <div class="brand">
+ <svg id="logo" viewBox="0 0 52 52" aria-hidden="true"><path d="M3 28Q19 6 37 23L48 15Q45 28 48 41L37 33Q19 50 3 28Z"/><path d="M20 17Q29 28 20 39M5 28h5"/><circle cx="14" cy="25" r="1" fill="currentColor"/><circle cx="30" cy="8" r="3.5"/><circle cx="20" cy="4" r="1" fill="currentColor"/></svg>
+ <div><h1>Мой аквариум</h1><p id="status"></p></div>
+ </div>
+ <nav><button class="glass circle" id="sound"></button><button class="glass circle" id="night"></button><button class="glass circle" id="settings" aria-expanded="false"></button></nav>
+</header>
+<section class="glass panel" id="options" hidden>
+ <div class="row"><h2>Настройки</h2><button class="close"></button></div>
+ <label><span class="row">Яркость<output id="lightVal"></output></span><input id="light" type="range" min="30" max="150" step="5" value="100"></label>
+ <label><span class="row">Скорость<output id="speedVal"></output></span><input id="speed" type="range" min="25" max="200" step="5" value="100"></label>
+ <label><span class="row">Количество рыб<output id="countVal"></output></span><input id="count" type="range" min="1" max="30"></label>
+ <button class="line" id="setNight" role="switch">Ночной режим</button>
+ <button class="line" id="setSound" role="switch">Звук</button>
+ <button class="line" id="setPause" role="switch">Пауза</button>
+</section>
+<section class="glass panel" id="card" aria-live="polite" hidden>
+ <div class="row"><h2 id="fishName"></h2><button class="close"></button></div>
+ <p class="sub" id="species"></p><p class="row">Размер <b id="size"></b></p><p class="row">Характер <b id="mood"></b></p>
+</section>
+<div id="hint" class="glass" hidden><span id="gesture"></span><span id="tip"></span><button id="dismiss" aria-label="Скрыть подсказку"></button></div>
+<div id="notice" class="glass" role="status">Запускаем аквариум…</div>
+<div id="dock" class="glass"><button class="circle" id="pause"></button><span class="sep"></span><button id="feed"></button><span class="sep"></span><button class="circle" id="reset"></button><button class="circle" id="shuffle"></button></div>
+<button id="help" class="glass circle"></button>
+<script type="module">
+const $=id=>document.getElementById(id);
+try{
+ const [T,{OrbitControls}]=await Promise.all([import('three'),import('orbit')]);
+ start(T,OrbitControls);
+}catch(error){
+ $('notice').hidden=false;
+ $('notice').textContent='Не удалось открыть аквариум. Проверьте подключение к CDN и поддержку WebGL 2.';
+ throw error;
+}
+function start(T,OrbitControls){
+'use strict';
+// Параметры мира. Для повторного запуска можно добавить #seed=123 к адресу.
+const CONFIG={
+ seed:Number(new URLSearchParams(location.hash.slice(1)).get('seed')??78431)>>>0,
+ tank:{x:9.2,y:4.08,z:5.1,bed:-3.76},
+ camera:{fov:42,distance:12.5,near:7.9,far:27,angle:1.32},
+ count:12,rocks:54,backgroundRocks:68,pebbles:480,bubbles:112,dust:680,
+ sand:{columns:150,rows:88,amplitude:.49,frequency:.43},
+ shoal:{spacing:1.68,repulsion:.8,huntTurn:5,maxPitch:.71},
+ lighting:{fill:1.81,sun:2.23,blue:24,warm:21},
+ fish:{
+  length:[1.12,2.08],depth:[.138,.211],width:[.072,.115],speed:[.38,.86],
+  turn:2.4,wander:.72,margin:1.68,hunt:2.35,bite:.4,tail:6.2,
+  palettes:[
+   ['Рыба-клоун','#ff6916','#fff8da','#231527'],
+   ['Голубой хирург','#207bff','#ffce1b','#080f3b'],
+   ['Солнечная бабочка','#ffcc11','#fffaad','#271838'],
+   ['Лиловый антиас','#ec4087','#ffac36','#872097'],
+   ['Полосатая зебрасома','#fff5c5','#ffc024','#091931'],
+   ['Бирюзовый хромис','#16daca','#79f7ff','#1754af']
+  ],
+  names:[['Лу','Фи','Са','Бу','Ми','Ти','Ко','Ри','На','Пи','Мар','Ли'],['на','ки','ми','но','ша','ли','си','ка','ра','ко','ти','ри']],
+  moods:['Любопытная','Игривая','Спокойная','Смелая','Мечтательная','Шустрая']
+ },
+ food:{count:10,limit:80,sink:.29,lifetime:21},
+ plants:{back:36,tall:16,medium:17,front:10,branches:4,sponges:10,kelp:['#0fa77e','#70ce4a','#148f82','#2ac592','#badb36'],coral:['#ff574c','#ff749c','#ff8c36','#dc389a'],tubes:['#aa55ed','#8162e3','#df589f']},
+ stone:['#304963','#485577','#326078','#305875','#536b81'],
+ shader:{caustic:1.7,flow:.32,sway:.12,fog:.037,light:1,nightRate:2.1},
+ performance:{pixels:2450000,minRatio:.67,maxRatio:2,maxStep:.065},
+ sound:{volume:.22,hum:61,cutoff:390}
+};
+const C=CONFIG,B=C.tank,F=C.fish,S=C.shader,V=T.Vector3,PI=Math.PI,TAU=PI*2;
+const clamp=T.MathUtils.clamp,mix=T.MathUtils.lerp,col=c=>new T.Color(c);
+function mulberry32(seed){
+ return ()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^seed>>>15,1|seed);
+ t=(t+Math.imul(t^t>>>7,61|t))^t;return ((t^t>>>14)>>>0)/4294967296};
+}
+let random,events,sounds;
+const rnd=(a=0,b=1)=>mix(a,b,random()),pick=a=>a[Math.floor(random()*a.length)];
+// Градиентный шум Перлина с перемешанной таблицей индексов.
+function perlin(){
+ const p=Array.from({length:256},(_,i)=>i);
+ for(let i=255;i>0;i--){const j=Math.floor(rnd(0,i+1));[p[i],p[j]]=[p[j],p[i]]}
+ const fade=t=>t*t*t*(t*(t*6-15)+10);
+ return (x,y)=>{
+  const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j;
+  function dot(dx,dy){const angle=p[(p[(i+dx)&255]+j+dy)&255]*PI/4;
+   return Math.cos(angle)*(a-dx)+Math.sin(angle)*(b-dy)}
+  return mix(mix(dot(0,0),dot(1,0),fade(a)),mix(dot(0,1),dot(1,1),fade(a)),fade(b));
+ };
+}
+// Сцена и камера
+const canvas=$('view'),renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.transmissionResolutionScale=.5;
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(C.camera.fov,1,.05,100);
+scene.fog=new T.FogExp2(0x00688e,S.fog);
+const orbit=new OrbitControls(camera,canvas);
+Object.assign(orbit,{enableDamping:true,dampingFactor:.085,enablePan:false,rotateSpeed:.55,zoomSpeed:.88,
+ minDistance:C.camera.near,maxDistance:C.camera.far,minPolarAngle:.73,maxPolarAngle:1.68,
+ minAzimuthAngle:-C.camera.angle,maxAzimuthAngle:C.camera.angle});
+const hemi=new T.HemisphereLight(0xd8ffff,0x7194d3),sun=new T.DirectionalLight(0xfff3d3),
+ blue=new T.PointLight(0x35dfff,18,10),gold=new T.PointLight(0xffae78,15,9);
+sun.position.set(-4,9,4);blue.position.set(4,2,1);gold.position.set(-4,0,3);
+scene.add(hemi,sun,blue,gold);
+let quality=1,home=0;
+function resize(){
+ const w=innerWidth,h=innerHeight,ratio=Math.min(devicePixelRatio,C.performance.maxRatio,Math.sqrt(C.performance.pixels/(w*h)));
+ renderer.setPixelRatio(Math.max(C.performance.minRatio,ratio*quality));renderer.setSize(w,h,false);
+ camera.aspect=w/h;camera.fov=C.camera.fov+clamp(1.25-w/h,0,.95)*5;
+ camera.updateProjectionMatrix();
+ const next=C.camera.distance+clamp(1.25-w/h,0,1)*2.4;
+ if(home)camera.position.multiplyScalar(next/home);else camera.position.set(0,0,next);
+ home=next;orbit.update();
+}
+function resetCamera(){
+ orbit.enableDamping=false;orbit.update();orbit.enableDamping=true;
+ camera.position.set(0,0,home);orbit.target.set(0,0,0);orbit.update();
+}
+window.addEventListener('resize',resize);resize();
+const world=new T.Group();scene.add(world);
+const U={clock:{value:0},day:{value:1},power:{value:1},flow:{value:S.flow},caustic:{value:S.caustic},sway:{value:S.sway},seedPhase:{value:0}};
+let paused=false,night=false,speed=1,feeding=false,selected=null,fish=[],food=[],terrain,bubbles,pellets;
+function mesh(g,m,parent=world){
+ const o=new T.Mesh(g,m);parent.add(o);return o;
+}
+function shader(vertexShader,fragmentShader,extra={}){
+ return new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:{...U},...extra});
+}
+// GLSL. Цвета подводного фона задаются в экранном пространстве sRGB.
+const common=`
+uniform float clock,day,power,flow,caustic,seedPhase;
+varying vec3 wp;
+float hash(vec2 p){
+ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+ q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);
+}
+float noise2(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+float fbm(vec2 p){
+ mat2 r=mat2(1.65,1.2,-1.2,1.65);
+ return .55*noise2(p)+.3*noise2(r*p+3.)+.15*noise2(r*r*p-4.);
+}
+float waves(vec2 p){
+ float t=clock*flow;
+ p+=seedPhase;
+ p+=.57*vec2(sin(p.y*1.74+t),cos(p.x*1.83-t));
+ float a=fbm(p+t*.44), b=fbm(p.yx*1.13-t*.35);
+ return pow(max(0.,1.-abs(a-b)*2.5),5.)*.76+pow(max(0.,1.-abs(a+b-1.)*3.),6.)*.48;
+}
+vec3 grade(vec3 rgb){return rgb*mix(vec3(.29,.31,.62),vec3(1.),day)*power;}
+`;
+const basicVS=`
+varying vec3 wp;
+void main(){
+ wp=(modelMatrix*vec4(position,1.)).xyz;
+ gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
+}`;
+const seaFS=common+`
+void main(){
+ vec3 ray=normalize(wp-cameraPosition);
+ float h=smoothstep(-.38,.52,ray.y);
+ float sun=exp(-length((ray.xy-vec2(-.13,.43))*vec2(2.6,3.3)));
+ vec3 c=mix(vec3(.013,.103,.235),vec3(.003,.64,.79),h*h);
+ c+=vec3(.14,.54,.51)*sun;
+ float a=(ray.x+.19)/(1.24-ray.y);
+ float t=clock*.056+seedPhase;
+ float shaft=fbm(vec2(a*17.+sin(t+a*5.)*.6,t));
+ shaft+=.33*noise2(vec2(a*82.,t*.7));
+ c+=vec3(.32,.8,.83)*pow(shaft,3.)*(h+.08)*.59;
+ if(ray.y>.12){
+  vec2 p=ray.xz*3.2/ray.y;
+  float rip=waves(p*.93);
+  c+=smoothstep(.12,.42,ray.y)*(vec3(.23,.44,.4)*rip+.2*(fbm(p+clock*.18)-.5));
+ }
+ gl_FragColor=vec4(grade(c),1.);
+}`;
+const sandVS=`
+varying vec3 wp,tint;
+void main(){wp=position;tint=color;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`;
+const sandFS=common+`
+varying vec3 tint;
+void main(){
+ vec2 p=wp.xz;
+ float w=waves(p*caustic*.65);
+ float grain=hash(floor(136.*p))-.5;
+ float pool=exp(-.075*dot(p-vec2(.4,1.),p-vec2(.4,1.)));
+ vec3 c=tint*(.78+grain*.18+.18*fbm(p*3.));
+ c=mix(c*vec3(.44,.7,.84),c,pool);
+ c+=vec3(.23,.26,.23)*w;
+ c=mix(c,vec3(.01,.31,.48),.54*smoothstep(1.,5.5,-wp.z));
+ gl_FragColor=vec4(grade(c),1.);
+}`;
+const wallFS=common+`
+void main(){
+ vec2 p=vec2(wp.x+wp.z,wp.y);
+ float f=waves(p*vec2(.66,1.)*caustic);
+ gl_FragColor=vec4(grade(vec3(.45,.98,1.)),.09*f*(.5+abs(wp.y)*.2));
+}`;
+const surfaceFS=common+`
+void main(){
+ float r=waves(wp.xz*1.35);
+ gl_FragColor=vec4(grade(vec3(.26,.84,.93)+r*.6),.12+.43*r);
+}`;
+const driftVS=`
+uniform float clock,sway;
+varying vec3 shade,vViewPosition;
+attribute float weight;
+void main(){
+ vec3 p=position;
+ p.x+=sway*weight*(sin(clock*1.14+p.x*.65+p.y*1.4)+.52*cos(p.z*2.+clock*.82));
+ shade=color; p.z+=.6*sway*weight*sin(clock+p.y+p.x);
+ p=clamp(p,vec3(-${B.x-.06},-4.04,-${B.z-.06}),vec3(${B.x-.06},3.93,${B.z-.06}));
+ vViewPosition=(modelViewMatrix*vec4(p,1.)).xyz; gl_Position=projectionMatrix*vec4(vViewPosition,1.);
+}`;
+const driftFS=`
+uniform float day,power;
+varying vec3 shade,vViewPosition;
+void main(){
+ vec3 n=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+ float l=.76+.44*dot(n,normalize(vec3(-.55,1.,.3)));
+ vec3 c=shade*l*power*mix(vec3(.28,.34,.69),vec3(1.),day);
+ gl_FragColor=vec4(mix(c,vec3(.006,.29,.43)*power*(.4+.6*day),smoothstep(10.,21.,-vViewPosition.z)*.57),1.);
+}`;
+function aquarium(){
+ const {x,y,z}=B;
+ const sky=mesh(new T.SphereGeometry(70,40,24),shader(basicVS,seaFS,{side:T.BackSide,depthWrite:false}));
+ sky.renderOrder=-10;
+ const frame=new T.MeshStandardMaterial({color:0x18415a,metalness:.55,roughness:.29});
+ function bar(w,h,d,a,b,c){mesh(new T.BoxGeometry(w,h,d),frame).position.set(a,b,c)}
+ bar(x*2+.16,.32,z*2+.16,0,-y-.14,0);
+ for(const sign of [-1,1]){
+  bar(x*2+.12,.34,.095,0,-y+.13,sign*z);
+  bar(.095,.34,z*2,sign*x,-y+.13,0);
+ }
+ const glass=new T.MeshPhysicalMaterial({color:0xd8fdff,transmission:.92,roughness:.095,ior:1.32,
+  transparent:true,opacity:.13,depthWrite:false,thickness:.025,fog:false});
+ const shine=shader(basicVS,wallFS,{side:T.BackSide,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+ for(let i=0;i<4;i++){
+  const w=i%2?z:x,g=new T.PlaneGeometry(w*2,2*y);
+  for(const mat of [glass,shine]){
+   const o=mesh(g,mat);o.rotation.y=i*PI/2;o.translateZ(i%2?x:z);
+  }
+  const a=i%2?-x:x,b=i<2?-z:z;
+  bar(.075,2*y,.075,a,0,b);
+  if(i<2)bar(x*2,.085,.08,0,y,a>0?z:-z);else bar(.08,.085,z*2,a,y,0);
+ }
+ mesh(new T.BoxGeometry(x*2,2*y-.15,z*2),new T.MeshBasicMaterial({color:0x008ac0,transparent:true,opacity:.053,depthWrite:false,side:T.BackSide}));
+ const surface=mesh(new T.PlaneGeometry(x*2,z*2),shader(basicVS,surfaceFS,{transparent:true,depthWrite:false,side:T.DoubleSide}));
+ surface.rotation.x=-PI/2;surface.position.y=y-.085;
+}
+// Конструктор объединённых сеток. Одна отправка на видеокарту для всего сада.
+function batch(){
+ const xyz=[],rgb=[],indices=[],weights=[];
+ return {
+  point(p,c,k=0){xyz.push(p.x,p.y,p.z);rgb.push(c.r,c.g,c.b);weights.push(k);return weights.length-1},
+  tri(a,b,c){indices.push(a,b,c)},
+  quad(a,b,c,d){indices.push(a,b,d,b,c,d)},
+  build(){
+   const g=new T.BufferGeometry();
+   for(const [name,data,n] of [['position',xyz,3],['color',rgb,3],['weight',weights,1]])
+    g.setAttribute(name,new T.Float32BufferAttribute(data,n));
+   g.setIndex(indices);g.computeVertexNormals();return g;
+  }
+ };
+}
+const rgb=c=>col(c).convertLinearToSRGB();
+function seafloor(){
+ const n=perlin(),shadows=[];
+ terrain=(x,z)=>Math.max(-4.03,B.bed+C.sand.amplitude*n(x*C.sand.frequency,z*C.sand.frequency*1.07)+.14*n(x*1.1,z)+.04*n(x*3,z*3)+.16*Math.abs(x)/9);
+ const rocks=batch(),base=new T.IcosahedronGeometry(1,1),small=new T.IcosahedronGeometry(1,0);
+ function rock(x,z,r,h,b,c,far=false){
+  const pos=(r>.36?base:small).attributes.position,y=far?-4:terrain(x,z)-h*.18;
+  const skew=rnd(-.45,.45),salt=rnd(0,100);
+  if(!far&&r>.13)shadows.push([x,z,r*r*1.6]);
+  let j;
+  for(let i=0;i<pos.count;i++){
+   const v=new V().fromBufferAttribute(pos,i);
+   v.multiplyScalar(1+.27*Math.sin(v.x*18+v.z*23+v.y*9+salt));
+   const color=c.clone().multiplyScalar(.69+v.y*.47);
+   const px=x+r*(v.x+v.y*skew),pz=z+v.z*b;
+   j=rocks.point(new V(clamp(px,-B.x+.04,B.x-.04),Math.max(-4.04,y+v.y*h),clamp(pz,-B.z+.04,B.z-.04)),color);
+   if(i%3===2)rocks.tri(j-2,j-1,j);
+  }
+ }
+ for(let i=0;i<C.backgroundRocks;i++){
+  const x=rnd(-8.8,8.8),z=rnd(-4.97,-4.79);
+  rock(x,z,rnd(.42,1.41),rnd(.94,2.76)+Math.abs(x)*.18,.068,col('#086889'),true);
+ }
+ for(let i=0;i<C.rocks;i++){
+  const x=(i%2?1:-1)*rnd(3.3,8.3),z=rnd(-4.3,2.25),r=rnd(.38,1.34);
+  rock(x,z,r,r*rnd(.7,1.96),r*.83,col(pick(C.stone)));
+ }
+ for(let i=0;i<C.pebbles;i++){
+  const x=rnd(-9,9),z=rnd(-5,5),r=rnd(.025,.16)*(Math.abs(x)<3?.59:1);
+  rock(x,z,r,r*rnd(.46,.89),r*.83,col(pick([...C.stone,'#ffe0b1','#d8ac89','#afa3b3'])));
+ }
+ base.dispose();small.dispose();
+ mesh(rocks.build(),new T.MeshLambertMaterial({vertexColors:true,flatShading:true}));
+ const g=new T.PlaneGeometry(2*B.x,2*B.z,C.sand.columns,C.sand.rows);g.rotateX(-PI/2);
+ const pos=g.attributes.position,colors=[];
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),z=pos.getZ(i),h=terrain(x,z);
+  pos.setY(i,h);
+  let occlusion=1;
+  for(const [a,b,r] of shadows)occlusion=Math.min(occlusion,clamp(((x-a)**2+(z-b)**2)/r,.32,1));
+  const c=rgb('#c9ac91').lerp(rgb('#fff5ce'),clamp(.54+(h-B.bed)*1.6,0,1)).multiplyScalar(occlusion);
+  colors.push(c.r,c.g,c.b);
+ }
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));mesh(g,shader(sandVS,sandFS,{vertexColors:true}));
+}
+
+function garden(){
+ const m=batch(),P=C.plants;
+ function leaves(x,z,h,n,base){
+  for(let j=0;j<n;j++){
+   const a=rnd(0,TAU),b=rnd(.22,1.2),l=h*rnd(.5,1.2),w=rnd(.07,.21)*Math.min(1,h*.69),
+    phase=rnd(0,6),y=terrain(x,z)-.13,c=base.clone().multiplyScalar(rnd(.67,1.16));
+   for(let i=0;i<=14;i++){
+    const t=i/14,k=Math.sin(PI*t)**.72,twist=a+t*2,reach=l*t*b*.47;
+    const mid=new V(x+reach*Math.sin(a)+Math.sin(t*6+phase)*l*.076,y+l*t*(1-.16*b),z+reach*Math.cos(a));
+    const tint=c.clone().multiplyScalar(.19+t*.87).lerp(rgb('#cbff66'),t*t*.22);
+    for(let side=-1;side<=1;side++){
+     const p=mid.clone().add(new V(Math.cos(twist)*side,0,Math.sin(twist)*side+(side===0?.38:0)).multiplyScalar(w*k));
+     const v=m.point(p,tint.clone().multiplyScalar(side===-1?.82:1),l*t*t*.57);
+     if(side>-1&&i)m.quad(v-4,v-3,v,v-1);
+    }
+   }
+  }
+ }
+ function ring(center,axis,r,color,k,prev,sides=7){
+  const u=new V().crossVectors(axis,new V(0,0,1)).normalize(),v=new V().crossVectors(axis,u).normalize();
+  let start;
+  for(let i=0;i<sides;i++){
+   const a=i*TAU/sides,p=center.clone().addScaledVector(u,r*Math.cos(a)).addScaledVector(v,r*Math.sin(a));
+   const id=m.point(p,color,k);if(!i)start=id;
+   if(prev!==null){const j=(i+1)%sides;m.quad(prev+i,prev+j,start+j,id)}
+  }return start;
+ }
+ function coral(x,z,h,c){
+  const y=terrain(x,z)-.07;
+  function fork(p,angle,len,r,depth){
+   const a=new V(Math.sin(angle),Math.cos(angle),rnd(-.54,.54)).normalize();
+   const q=p.clone().addScaledVector(a,len),k=(q.y-y)*.35;
+   const shade=c.clone().multiplyScalar(.43+(.68-depth*.105));
+   let id=ring(p,a,r,shade,(p.y-y)*.35,null,6);
+   id=ring(q,a,r*.79,shade,k,id,6);
+   if(depth>0){
+    for(const sign of [-1,1])fork(q,angle*.54+sign*rnd(.18,.92),len*rnd(.58,.94),r*.72,depth-1);
+    if(depth===3)fork(q,angle+.1,len*.83,r*.62,depth-1);
+   }else{
+    const tip=q.clone().addScaledVector(a,r*.88);
+    ring(tip,a,.001,c.clone().lerp(rgb('#ffe8a3'),.67),k,id,6);
+   }
+  }
+  for(let i=-2;i<=2;i++)fork(new V(x,y,z),i*.51,h*rnd(.24,.4),.067*h,P.branches);
+ }
+ function sponge(x,z,h,c){
+  for(let j=0;j<P.sponges;j++){
+   const a=j*2.4,r=h*rnd(.078,.17),l=h*rnd(.48,1.25),axis=new V(.43*Math.cos(a),1,.38*Math.sin(a)).normalize();
+   const p=new V(x+.28*Math.cos(a),terrain(x,z)-.1,z+.27*Math.sin(a));
+   let last=null;
+   for(const [t,w,sh] of [[0,.74,.25],[.79,.81,.84],[.96,1,1],[1,1,1.2],[1,.73,1.4],[.94,.67,.51],[.56,.01,.08]]){
+    last=ring(p.clone().addScaledVector(axis,l*t),axis,w*r,c.clone().multiplyScalar(sh),l*t*.23,last,11);
+   }
+  }
+ }
+ for(let i=0;i<P.back;i++){
+  const x=rnd(-8.62,8.62);
+  leaves(x,rnd(-4.52,-3.6),rnd(1,Math.abs(x)<4?2.6:5.5),9,rgb('#087680'));
+ }
+ for(const sign of [-1,1]){
+  for(let j=0;j<P.tall;j++)leaves(sign*rnd(4.5,8.4),rnd(-2.4,1.6),rnd(2.3,5.8),10,rgb(pick(P.kelp)));
+  for(let j=0;j<P.medium;j++)leaves(sign*rnd(2.9,6.3),rnd(1.4,3.45),rnd(.42,1.51),9,rgb(pick(P.kelp)));
+  coral(sign*rnd(3.3,4),1.31,rnd(1.66,2.31),rgb(sign<0?P.coral[0]:P.coral[1]));
+  coral(sign*5.8,-.6,2.9,rgb(pick(P.coral)));
+  coral(sign*2.65,-2.55,1.48,rgb(pick(P.coral)));
+  sponge(sign*3.05,2.24,1.09,rgb(pick(P.tubes)));
+  sponge(sign*5.24,1.94,1.38,rgb(pick(P.tubes)));
+  coral(sign*2.33,2.7,.82,rgb(sign<0?P.coral[1]:P.coral[2]));
+  for(let j=0;j<P.front;j++)leaves(sign*rnd(1.7,5.8),rnd(2.7,4.15),rnd(.27,.83),7,rgb(pick(P.kelp)));
+ }
+ mesh(m.build(),shader(driftVS,driftFS,{vertexColors:true,side:T.DoubleSide}));
+}
+// Локальная ось X направлена от хвоста к носу. Метка weight отделяет узор тела от плавников.
+const fishVS=`
+attribute float weight;
+uniform float phase;
+varying vec3 local,tint,norm;
+varying float part;
+void main(){
+ vec3 p=position;
+ local=p;tint=color;part=weight;
+ float a=.39-p.x;
+ p.z+=sin(phase+a*5.)*(.012+.139*a*a);
+ p.y+=cos(phase*.51+a*3.)*.012*a;
+ norm=normalMatrix*(normal+vec3(.32*a*cos(phase+a*5.)*normal.z,0.,0.));
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+}`;
+const fishFS=`
+uniform float kind,depth,day,power,selected;
+uniform vec3 ink,accent;
+varying vec3 local,tint,norm;
+varying float part;
+float band(float x,float w){return 1.-smoothstep(w,w+.008,abs(x));}
+void main(){
+ vec3 c=tint;
+ float x=local.x,y=local.y/depth;
+ if(part<.5){
+  c*=.89+.13*y;
+  c=mix(c,vec3(1.,.96,.78),.49*smoothstep(.31,1.,-y));
+  if(kind<.5){
+   float d=min(abs(x-.19+.038*y),min(abs(x+.065+.045*cos(4.*y)),abs(x+.296)));
+   float w=x<-.21?.021:.046;
+   c=mix(c,ink,band(d,w+.019));c=mix(c,accent,band(d,w));
+  }else if(kind<1.5){
+   float d=length(vec2((x+.05)*3.9,(y-.22)*1.42));
+   c=mix(c,ink,max(band(d-.83,.2),smoothstep(.44,.55,y)));
+   c=mix(c,ink,band(y+.11+.86*x,.16)*step(x,.05));
+   c=mix(c,accent,1.-smoothstep(-.35,-.22,x));
+  }else if(kind<2.5){
+   c=mix(c,ink,band(x-.238+.082*y,.041));
+   c=mix(c,accent,band(x-.17+.077*y,.018));
+   c=mix(c,ink,band(length(vec2(x+.192,(y-.19)*.19)),.059));
+   c+=.08*sin(93.*x-6.*y);
+  }else if(kind<3.5){
+   c=mix(c,accent,smoothstep(-.51,.8,y));c=mix(c,ink,band(y-.14+.45*x,.082));
+  }else if(kind<4.5){
+   c=mix(c,ink,band(sin(x*15.+.63*y+.04),.56));
+   c=mix(c,accent,smoothstep(.41,.92,y));
+  }else{
+   c=mix(c,ink,band(y-.06+.32*x,.22));c=mix(c,accent,band(y-.28+.28*x,.065));
+  }
+  c+=.034*sin(135.*x+sin(29.*y))*sin(29.*y);
+  if(x>.345&&abs(y+.16-1.6*(x-.35))<.025)c*=.31;
+ }
+ vec3 n=normalize(norm);
+ float lum=.73+.34*dot(n,normalize(vec3(-.26,.84,.65)))+.18*abs(n.z);
+ if(part>1.5)lum=1.;
+ c*=lum;
+ c+=vec3(.32,.56,.58)*pow(1.-abs(n.z),3.)*.46;
+ c=mix(c,c*vec3(.47,.61,1.)+vec3(.015,.028,.08),1.-day);
+ c+=selected*(vec3(.2,.35,.29)+.6*pow(1.-abs(n.z),2.));
+ gl_FragColor=vec4(c*power,1.);
+}`;
+function fishShape(type,d,w,pal){
+ const m=batch(),[base,accent,ink]=pal;
+ const radius=t=>Math.pow(Math.max(0,Math.sin(PI*t)),.62)*(.59+.7*t)+.135*(1-t);
+ for(let i=0;i<=48;i++){
+  const t=i/48,r=radius(t),x=-.36+.765*t;
+  for(let j=0;j<=24;j++){
+   const a=TAU*j/24,id=m.point(new V(x,r*d*Math.cos(a),r*w*Math.sin(a)),base);
+   if(i&&j)m.quad(id-26,id-25,id,id-1);
+  }
+ }
+ // Веер с лучами, каймой и изгибом.
+ function fin(origin,edge,color,border=ink){
+  for(let i=0;i<=28;i++){
+   const t=i/28;
+   for(let j=0;j<=6;j++){
+    const k=j/6,p=origin.clone().lerp(edge(t),k);
+    p.z+=Math.sin(k*PI)*.017;
+    const c=(j===6?border:color).clone().multiplyScalar((i%2?.9:1.09)*(.76+.3*k));
+    const id=m.point(p,c,1);if(i&&j)m.quad(id-8,id-7,id,id-1);
+   }
+  }
+ }
+ const finCol=[1,4,5].includes(type)?accent:base;
+ const fork=type===0?-.045:.088,span=rnd(.115,.17);
+ fin(new V(-.26,0,0),t=>new V(-.586+fork*Math.sin(t*PI),span*(2*t-1),0),finCol);
+ for(const side of [1,-1]){
+  const h=side===1?1:.71;
+  fin(new V(.04,0,0),t=>new V(.21-.56*t,side*d*h*(.62+Math.sin(t*PI)*.77+(type===4?.48*t:0)),0),finCol);
+ }
+ function eye(x,y,z,r,c){
+  for(let i=0;i<=9;i++)for(let j=0;j<=14;j++){
+   const a=PI*i/9,b=TAU*j/14;
+   const id=m.point(new V(x+r*Math.sin(a)*Math.cos(b),y+r*Math.sin(a)*Math.sin(b),z+r*.51*Math.cos(a)),c,2);
+   if(i&&j)m.quad(id-16,id-15,id,id-1);
+  }
+ }
+ for(const side of [-1,1]){
+  fin(new V(.105,0,w*side),t=>new V(-.09+.063*Math.cos(t*PI), .038-.176*t,w*side*1.63),finCol,accent);
+  const z=side*w*radius(.82)*.96;
+  eye(.266,d*.174,z,.044,rgb('#fff2b2'));
+  eye(.268,d*.174,z+side*.011,.035,rgb('#081325'));
+  eye(.28,d*.174+.012,z+side*.028,.01,rgb('#ffffff'));
+ }
+ return m.build();
+}
+
+// Генерация стаи и движение
+function school(){
+ const slots=[[-2,.15,2,0,1],[2.5,.78,.9,1,-1],[.58,-1.16,1,2,1],[-4.9,1.55,-.6,4,1],
+ [4.9,-.64,-.48,0,-1],[-.14,2.06,-1,3,-1],[-3.7,-1.27,-1.45,5,1],[5.34,2.13,-1.6,2,-1],
+ [-.3,.57,-3.05,5,1],[3.56,-2.12,-2.67,3,-1],[-6.14,.09,-1,1,1],[-2.47,2.61,-2.82,2,1]];
+ const names=new Set();
+ for(let i=0;i<C.count;i++){
+  const [x,y,z,s,dir]=slots[i]||[rnd(-6,6),rnd(-2,2),rnd(-3,3),Math.floor(rnd(0,6)),pick([1,-1])];
+  // При начальном seed все шесть окрасок представлены в первом кадре.
+  const type=C.seed===78431?s:Math.floor(rnd(0,F.palettes.length));
+  const [species,...colors]=F.palettes[type],pal=colors.map(rgb);
+  const d=rnd(...F.depth)*[.93,.93,1.18,.75,1.34,.73][type],w=rnd(...F.width);
+  const size=mix(...F.length,i<3?rnd(.66,1):rnd(.02,.68));
+  const mat=shader(fishVS,fishFS,{side:T.DoubleSide,vertexColors:true,uniforms:{...U,kind:{value:type},depth:{value:d},accent:{value:pal[1]},ink:{value:pal[2]},phase:{value:rnd(0,6)},selected:{value:0}}});
+  const o=mesh(fishShape(type,d,w,pal),mat);
+  o.scale.setScalar(size);
+  o.position.set(x+rnd(-.23,.23),y+rnd(-.16,.16),z);
+  let name;
+  do{name=pick(F.names[0])+pick(F.names[1])}while(names.has(name));names.add(name);
+  const f={o,name,species,mood:pick(F.moods),size,pace:rnd(...F.speed),
+   vel:new V(dir,rnd(-.12,.12),rnd(-.31,.31)).normalize(),offset:rnd(0,TAU),current:1};
+  o.userData.fishIndex=i;fish.push(f);
+ }
+}
+const goal=new V(),diff=new V(),snout=new V();
+function swim(dt){
+ const t=U.clock.value;
+ for(const f of fish){
+  const {o,vel,offset,size}=f,p=o.position;
+  snout.copy(p).addScaledVector(vel,size*.37);
+  let nearest=null,distance=Infinity;
+  for(const bit of food){
+   const d=bit.p.distanceToSquared(snout);
+   if(d<distance){distance=d;nearest=bit}
+  }
+  if(nearest&&(distance<F.bite**2||nearest.p.distanceToSquared(p)<.18)){
+   food.splice(food.indexOf(nearest),1);nearest=null;voice.bloop(490);
+  }
+  const seek=t*F.wander+offset;
+  goal.copy(vel);
+  if(nearest)goal.subVectors(nearest.p,p).normalize();
+  else{
+   goal.x+=.27*Math.sin(seek*.66)+.22*Math.sign(vel.x);
+   goal.z+=.52*Math.cos(seek*.71)-p.z*.14;
+   goal.y=.55*Math.sin(seek*1.12)+.19*Math.cos(seek*.74)-.13*p.y+.25*Math.cos(offset*5.);
+   for(const g of fish)if(f!==g){
+    diff.subVectors(p,g.o.position);const r=diff.length();
+    if(r<C.shoal.spacing)goal.addScaledVector(diff,(C.shoal.spacing-r)*C.shoal.repulsion/(r+.001));
+   }
+   if(Math.abs(p.x)>3.45&&p.y<-.63)goal.y+=.63;
+  }
+  for(const axis of ['x','y','z']){
+   const limit=B[axis]-(axis==='x'?1.15:axis==='z'?.93:.71);
+   const margin=nearest?.25:F.margin;
+   goal[axis]-=Math.sign(p[axis])*Math.max(0,(Math.abs(p[axis])-limit+margin)/margin)*3;
+   p[axis]=clamp(p[axis],-limit,limit);
+  }
+  if(Math.abs(goal.x)<.06&&Math.abs(goal.z)<.08)goal.z+=.15;
+  goal.normalize();
+  vel.lerp(goal,1-Math.exp(-dt*(nearest?C.shoal.huntTurn:F.turn))).normalize();
+  f.current=mix(f.current,nearest?F.hunt:f.pace,1-Math.exp(-dt*4));
+  p.addScaledVector(vel,dt*f.current);
+  o.rotation.set(0,-Math.atan2(vel.z,vel.x),Math.asin(clamp(vel.y,-C.shoal.maxPitch,C.shoal.maxPitch)),'YXZ');
+  o.material.uniforms.phase.value+=dt*F.tail*(.52+f.current*.84);
+ }
+}
+// Пузырьки и взвесь на точечных примитивах
+const pointsVS=`
+attribute float radius,rate;
+uniform float clock,pixels;
+varying float opacity;
+void main(){
+ vec3 p=position;
+ float a=mod(p.y+clock*rate,7.55);
+ p.y=a-3.56;
+ p.x+=.16*sin(p.y*1.46+position.z+clock*.7)+.065*sin(clock*1.4+position.x);
+ vec4 eye=modelViewMatrix*vec4(p,1.);
+ gl_Position=projectionMatrix*eye;
+ opacity=smoothstep(0.,.28,a)*(1.-smoothstep(7.41,7.55,a));
+ gl_PointSize=max(1.,radius*pixels/(-eye.z)*(1.+smoothstep(7.34,7.55,a)*.62));
+}`;
+const pointsFS=`
+uniform float day,power;
+varying float opacity;
+void main(){
+ vec2 p=gl_PointCoord*2.-1.;float r=length(p);
+ if(r>1.)discard;
+ #ifdef BUBBLE
+ float a=.048+.58*pow(r,5.)+(1.-smoothstep(.01,.35,length(p+vec2(.35,.51))))+.28*(1.-smoothstep(.03,.53,length(p-vec2(.26,.54))));
+ #else
+ float a=(1.-r)*.72;
+ #endif
+ gl_FragColor=vec4(.71,.965,1.,opacity*a*(.54+.46*day)*power);
+}`;
+function particles(){
+ bubbles=[];
+ for(const airy of [true,false]){
+  const points=[],radius=[],rate=[],n=airy?C.bubbles:C.dust;
+  for(let i=0;i<n;i++){
+   const r=airy?rnd(.032,.158):rnd(.012,.054),j=i%5;
+   points.push(airy?[-4.44,-2.67,1.44,4.5,6.1][j]+rnd(-.32,.32):rnd(-9,9),rnd(0,7.55),airy?[.71,-2,-3.6,1,-2][j]+rnd(-.43,.43):rnd(-5,5));
+   radius.push(r);rate.push(airy?rnd(.49,1.17):rnd(.018,.093));
+  }
+  const g=new T.BufferGeometry();
+  for(const [key,arr,num] of [['position',points,3],['radius',radius,1],['rate',rate,1]])g.setAttribute(key,new T.Float32BufferAttribute(arr,num));
+  const mat=shader(pointsVS,pointsFS,{defines:airy?{BUBBLE:1}:{},transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{...U,pixels:{value:1}}});
+  const cloud=new T.Points(g,mat);cloud.frustumCulled=false;cloud.renderOrder=4;world.add(cloud);bubbles.push(cloud);
+ }
+ pellets=new T.InstancedMesh(new T.IcosahedronGeometry(.052,1),new T.MeshStandardMaterial({color:0xffc443,emissive:0xe3570e,emissiveIntensity:.78}),C.food.limit);
+ pellets.count=0;pellets.frustumCulled=false;world.add(pellets);
+}
+// Пересечение с центральной плоскостью, перпендикулярной взгляду.
+function feedAt(ray){
+ const p=ray.intersectPlane(new T.Plane(camera.getWorldDirection(new V()),0),new V());
+ if(!p)return;
+ p.x=clamp(p.x,-6.86,6.86);p.z=clamp(p.z,-3.2,3.2);p.y=clamp(p.y,-1.42,3.05);
+ for(let i=0;i<C.food.count;i++){
+  if(food.length>=C.food.limit)food.shift();
+  food.push({p:p.clone().add(new V(events()-.5,events()*.38,events()-.5)),age:0,rate:.6+events()*.75});
+ }
+}
+const transform=new T.Matrix4();
+function updateFood(dt){
+ for(let i=food.length-1;i>=0;i--){
+  const bit=food[i];bit.age+=dt;
+  if(bit.age>C.food.lifetime){food.splice(i,1);continue}
+  bit.p.y=Math.max(-2.83,bit.p.y-dt*bit.rate*C.food.sink);
+  bit.p.x+=dt*.084*Math.sin(bit.age*2+bit.rate*10);
+  pellets.setMatrixAt(i,transform.makeTranslation(bit.p));
+ }
+ pellets.count=food.length;if(pellets.count)pellets.instanceMatrix.needsUpdate=true;
+}
+// Ресурсы принадлежат одной генерации. Общие материалы и сетки освобождаются один раз.
+function rebuild(){
+ select(null);
+ const objects=new Set();
+ world.traverse(o=>{
+  if(o.isInstancedMesh)o.dispose();
+  if(o.geometry)objects.add(o.geometry);
+  if(o.material){
+   objects.add(o.material);
+   for(const v of Object.values(o.material))if(v?.isTexture)objects.add(v);
+  }
+ });
+ world.clear();for(const o of objects)o.dispose();
+ random=mulberry32(C.seed);events=mulberry32(C.seed^0xc1acd);sounds=mulberry32(C.seed^0x917c);nextPop=.5;
+ U.clock.value=0;U.seedPhase.value=rnd(0,48);fish=[];food=[];
+ aquarium();seafloor();garden();school();particles();swim(0);sync();
+}
+// Звук создаётся только после нажатия кнопки.
+const voice={
+ enabled:false,ctx:null,
+ async toggle(){
+  if(!this.ctx){
+   const ac=this.ctx=new (window.AudioContext||window.webkitAudioContext)();
+   this.master=ac.createGain();this.master.gain.value=0;this.master.connect(ac.destination);
+   const buffer=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),data=buffer.getChannelData(0),noise=mulberry32(C.seed);
+   for(let i=0;i<data.length;i++)data[i]=noise()*2-1;
+   const src=ac.createBufferSource(),low=ac.createBiquadFilter();
+   low.type='lowpass';low.frequency.value=C.sound.cutoff;
+   src.buffer=buffer;src.loop=true;src.connect(low).connect(this.master);src.start();
+   const hum=ac.createOscillator(),gain=ac.createGain();hum.frequency.value=C.sound.hum;
+   gain.gain.value=.076;hum.connect(gain).connect(this.master);hum.start();
+  }
+  const ac=this.ctx;
+  if(ac.state!=='running')await ac.resume();
+  this.enabled=!this.enabled;this.master.gain.setTargetAtTime(this.enabled?C.sound.volume:0,ac.currentTime,.045);
+  if(this.enabled)this.bloop(450);
+ },
+ bloop(hz,duration=.106){
+  if(!this.enabled)return;
+  const ac=this.ctx,t=ac.currentTime,s=ac.createOscillator(),g=ac.createGain();
+  s.frequency.value=hz;s.frequency.exponentialRampToValueAtTime(hz*1.84,t+duration);
+  g.gain.value=0;g.gain.linearRampToValueAtTime(.35,t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  s.connect(g).connect(this.master);s.start();s.stop(t+duration+.01);
+  s.onended=()=>{s.disconnect();g.disconnect()};
+ }
+};
+
+// Интерфейс и события
+const icons={
+ sound:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 5q7 7 0 14"/>',
+ mute:'<path d="M3 9h4l5-4v14l-5-4H3zM17 10l5 5m0-5-5 5"/>',
+ night:'<path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/>',
+ day:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+ settings:'<path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>',
+ pause:'<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none"/>',
+ play:'<path d="m7 4 13 8-13 8z" fill="currentColor"/>',
+ feed:'<g transform="rotate(-35 12 10)"><rect x="6" y="3" width="12" height="4" rx="1"/><path d="M7 7v7q0 2 2 2h6q2 0 2-2V7M8 11h8"/></g><path d="M3 14h.4M5 20h.4M10 18h.4" stroke-width="3"/>',
+ reset:'<path d="M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4m0 6v4q0 2-2 2h-4m-6 0H5q-2 0-2-2v-4"/><circle cx="12" cy="12" r="4"/>',
+ shuffle:'<path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3M15 8q1-2 4-2h2m-3-3 3 3-3 3"/>',
+ help:'<path d="M8.5 8.5a3.5 3.5 0 1 1 5.2 3q-1.7 1-1.7 3M12 18h.01" stroke-width="2.3"/>',
+ close:'<path d="m6 6 12 12M6 18 18 6"/>',
+ mouse:'<rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/>'
+};
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[k]+'</svg>';
+function button(id,key,title,pressed){
+ const el=$(id);el.title=title;el.setAttribute('aria-label',title);el.innerHTML=icon(key)+(id==='feed'?title:'');
+ if(pressed!==undefined)el.setAttribute('aria-pressed',pressed);
+}
+function sync(){
+ const num=C.count%100,unit=num>10&&num<15?'рыб':num%10===1?'рыба':[2,3,4].includes(num%10)?'рыбы':'рыб';
+ $('status').textContent=C.count+' '+unit+'  ·  '+(paused?'Пауза':night?'Ночь':'День');
+ button('sound',voice.enabled?'sound':'mute',voice.enabled?'Выключить звук':'Включить звук',voice.enabled);
+ button('night',night?'day':'night',night?'Включить день':'Включить ночь',night);
+ button('pause',paused?'play':'pause',paused?'Продолжить':'Пауза',paused);
+ button('feed','feed',feeding?'Завершить':'Покормить',feeding);canvas.classList.toggle('feed',feeding);
+ for(const [k,v] of [['setPause',paused],['setSound',voice.enabled],['setNight',night]])$(k).setAttribute('aria-checked',v);
+}
+function select(f){
+ if(selected)selected.o.material.uniforms.selected.value=0;
+ selected=f;$('card').hidden=!f;
+ if(f){
+  f.o.material.uniforms.selected.value=1;
+  $('fishName').textContent=f.name;$('species').textContent=f.species;
+  $('size').textContent=Math.round(f.size*12)+' см';$('mood').textContent=f.mood;
+ }
+}
+function options(show){
+ $('options').hidden=!show;$('settings').setAttribute('aria-expanded',show);
+ if(show){select(null);hideHint()}
+}
+let timeout;
+function notice(s){
+ clearTimeout(timeout);$('notice').textContent=s;$('notice').hidden=false;
+ timeout=setTimeout(()=>$('notice').hidden=true,2450);
+}
+const touch=matchMedia('(pointer:coarse)').matches;
+function hint(){
+ $('gesture').innerHTML=icon(touch?'help':'mouse');
+ $('tip').textContent=feeding?'Нажмите на воду, чтобы бросить корм':touch?'Вращайте пальцем · Нажмите на рыбу':'Тяните для вращения  ·  Нажмите на рыбу';
+ $('hint').hidden=false;$('notice').hidden=true;
+}
+function hideHint(){
+ $('hint').hidden=true;try{localStorage.setItem('reef-hint','seen')}catch{}
+}
+button('settings','settings','Настройки');button('reset','reset','Сбросить камеру');
+button('shuffle','shuffle','Перегенерировать аквариум');button('help','help','Подсказка');
+for(const el of document.querySelectorAll('.close')){
+ el.innerHTML=icon('close');el.setAttribute('aria-label','Закрыть');
+ el.onclick=()=>{select(null);options(false)};
+}
+$('dismiss').innerHTML=icon('close');$('dismiss').onclick=hideHint;
+$('help').onclick=()=>$('hint').hidden?hint():hideHint();
+$('settings').onclick=()=>options($('options').hidden);
+$('reset').onclick=()=>{resetCamera();hideHint();select(null)};
+$('shuffle').onclick=()=>{
+ hideHint();options(false);feeding=false;
+ C.seed=(C.seed+0x9e3779b9)>>>0;
+ location.hash='seed='+C.seed;
+ rebuild();resetCamera();notice('Новый аквариум');
+};
+window.addEventListener('hashchange',()=>{
+ const seed=Number(new URLSearchParams(location.hash.slice(1)).get('seed')??78431)>>>0;
+ if(seed!==C.seed){C.seed=seed;rebuild();resetCamera()}
+});
+$('night').onclick=$('setNight').onclick=()=>{night=!night;sync()};
+$('pause').onclick=$('setPause').onclick=()=>{paused=!paused;sync()};
+$('sound').onclick=$('setSound').onclick=async()=>{
+ try{await voice.toggle();sync()}catch{notice('Браузер не разрешил включить звук')}
+};
+$('feed').onclick=()=>{
+ feeding=!feeding;select(null);options(false);if(feeding){paused=false;hint()}else hideHint();sync();
+};
+$('count').value=C.count;
+for(const id of ['light','speed','count']){
+ const input=$(id);
+ input.oninput=()=>{
+  const n=+input.value;
+  $(id+'Val').value=id==='speed'?(n/100).toLocaleString('ru')+'×':n+(id==='light'?' %':'');
+  if(id==='speed')speed=n/100;if(id==='light')S.light=n/100;
+ };input.oninput();
+}
+$('count').onchange=()=>{C.count=+$('count').value;rebuild()};
+document.addEventListener('click',e=>{if(e.target.closest('button'))voice.bloop(630,.062)},true);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){options(false);select(null);hideHint();feeding=false;sync()}
+});
+const raycaster=new T.Raycaster(),pointers=new Set();
+let tap;
+canvas.addEventListener('pointerdown',e=>{
+ pointers.add(e.pointerId);tap=pointers.size===1&&e.button===0?{x:e.clientX,y:e.clientY}:null;
+});
+canvas.addEventListener('pointermove',e=>{
+ if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>6){tap=null;hideHint()}
+});
+canvas.addEventListener('pointercancel',e=>{tap=null;pointers.delete(e.pointerId)});
+canvas.addEventListener('pointerup',e=>{
+ pointers.delete(e.pointerId);if(!tap)return;tap=null;
+ hideHint();options(false);voice.bloop(580,.065);
+ raycaster.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);
+ if(feeding){paused=false;sync();feedAt(raycaster.ray);return}
+ const hit=raycaster.intersectObjects(fish.map(f=>f.o),false)[0];
+ select(hit?fish[hit.object.userData.fishIndex]:null);
+});
+// Свет, время и адаптация разрешения
+const daySky=col(0xdfffff),nightSky=col(0x4654fd),daySun=col(0xfff8e1),nightSun=col(0x508dfd);
+let previous=0,elapsed=0,frames=0,nextPop=.5;
+function frame(now){
+ const delta=previous?(now-previous)*.001:0,real=clamp(delta,0,C.performance.maxStep);
+ previous=now;
+ const dt=paused?0:real*speed;
+ U.clock.value+=dt;
+ const day=U.day.value=mix(U.day.value,night?0:1,1-Math.exp(-real*S.nightRate));
+ U.power.value=S.light;
+ hemi.color.copy(nightSky).lerp(daySky,day);hemi.intensity=mix(.72,C.lighting.fill,day)*S.light;
+ sun.color.copy(nightSun).lerp(daySun,day);sun.intensity=mix(.51,C.lighting.sun,day)*S.light;
+ blue.intensity=mix(10,C.lighting.blue,day)*S.light;gold.intensity=mix(2,C.lighting.warm,day)*S.light;
+ scene.fog.color.setRGB(.001,.026+.115*day,.115+.19*day);
+ if(dt){
+  swim(dt);nextPop-=dt;
+  if(nextPop<0){voice.bloop(185+sounds()*175,.145);nextPop=.36+sounds()*1.95}
+ }
+ updateFood(dt);orbit.update();
+ // Камера остаётся снаружи даже при диагональном приближении.
+ const eye=camera.position;
+ const clearance=Math.min(...['x','y','z'].map(k=>(B[k]+1.14)/Math.abs(eye[k])));
+ if(clearance>1)eye.multiplyScalar(clearance);
+ for(const cloud of bubbles)cloud.material.uniforms.pixels.value=canvas.height*.5*camera.projectionMatrix.elements[5];
+ renderer.render(scene,camera);
+ if(delta>0&&delta<.25){elapsed+=delta;frames++}
+ if(elapsed>2.4){
+  const fps=frames/elapsed;frames=0;elapsed=0;
+  const q=clamp(quality*(fps<32?.83:fps>54?1.07:1),.5,1);
+  if(q!==quality){quality=q;resize()}
+ }
+ requestAnimationFrame(frame);
+}
+rebuild();
+$('notice').hidden=true;
+try{if(!localStorage.getItem('reef-hint'))hint()}catch{hint()}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
